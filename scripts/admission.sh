@@ -46,8 +46,9 @@ pre-push)
             fail "Switch to the revision being pushed and run its gate and review."
         [[ -f "$gate" && $(cat -- "$gate") == "PASS $tree" ]] || fail 'A matching just gate is required.'
         review="$receipts/$head.review"
-        [[ -f "$review" ]] && IFS= read -r first < "$review" && [[ "$first" == "$(review_header)" ]] ||
-            fail 'A matching independent review is required (just review-input).'
+        [[ -f "$review" ]] && {
+            IFS= read -r first && [[ "$first" == "$(review_header)" ]] && grep -q '[^[:space:]]'
+        } < "$review" || fail 'A matching independent review with a nonblank report is required (just review-input).'
     done
     ;;
 *) fail 'Expected gate, review-input or pre-push.' ;;

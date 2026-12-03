@@ -15,7 +15,7 @@ cargo fmt -- --check
 cargo clippy --locked --all-features -- -D warnings
 cargo test --locked --no-default-features
 cargo test --locked --no-default-features --features equix
-# All features enable both equix and near-stateless.
+cargo test --locked --no-default-features --features equix,near-stateless
 cargo test --locked --all-features
 wasm=(--locked --target wasm32-unknown-unknown --no-default-features)
 cargo check "${wasm[@]}"

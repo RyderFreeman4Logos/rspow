@@ -20,7 +20,7 @@
 
 | Target | Status | Notes |
 |--------|--------|-------|
-| `x86_64-unknown-linux-gnu` | Supported | The local gate runs formatting, Clippy and all three feature combinations. |
+| `x86_64-unknown-linux-gnu` | Supported | The local gate runs formatting, Clippy and the three no-default feature sets plus all features. |
 | `wasm32-unknown-unknown` | Best-effort build support | The local gate runs build-only `cargo check` coverage for selected feature sets. Useful for browser clients; see `bench-wasm/` for a timing harness that also builds under `wasm32-wasip1`. |
 
 Other native `std` targets are likely to behave similarly, but that is an inference from the current code and dependencies and the release gate currently covers Linux.
@@ -112,7 +112,7 @@ Lefthook. Run `lefthook install` once in a checkout and `just check` for the
 native tests, Clippy, formatting and browser feature matrix. For a release
 candidate, commit the changes and run `just gate`. An independent reviewer
 checks `origin/main...HEAD` and saves a passing report with the header and path
-from `just review-input`. The pre-push hook checks both receipts.
+from `just review-input`, followed by their written review. The pre-push hook checks both receipts.
 
 ## License
 

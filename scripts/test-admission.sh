@@ -38,6 +38,10 @@ reject push "$head" refs/heads/topic
 bash "$script" gate
 reject push "$head" refs/heads/topic
 bash "$script" review-input > "$review"
+reject push "$head" refs/heads/topic
+printf '\n  \t\n' >> "$review"
+reject push "$head" refs/heads/topic
+echo 'Reviewed the fixture and its test.' >> "$review"
 push "$head" refs/heads/topic
 reject push "$head" refs/heads/main
 reject push "$base" refs/heads/other
