@@ -12,6 +12,7 @@ done
 
 bash scripts/test-admission.sh
 cargo fmt -- --check
+bash scripts/test-check-home.sh
 cargo clippy --locked --all-features -- -D warnings
 cargo test --locked --no-default-features
 cargo test --locked --no-default-features --features equix

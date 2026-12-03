@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 077
 script="$(dirname "$(realpath "$0")")/admission.sh"
+mkdir -p "$HOME/tmp"
 repo=$(mktemp -d "$HOME/tmp/rspow-admission-test.XXXXXXXX")
 receipts="$HOME/tmp/rspow-admission"
 gate= review=
