@@ -25,11 +25,14 @@ fn engine_solve_serialize_deserialize_verify_roundtrip() {
 
     // Serialize with postcard.
     let bytes = postcard::to_allocvec(&bundle).expect("postcard serialize");
-    assert!(!bytes.is_empty(), "serialized bytes should not be empty");
+    // Stored by rspow a83039c with Equi-X 0.5.2 and the same single-worker input.
+    let persisted = include_bytes!("fixtures/equix-0.5.2-two.postcard");
+    assert_eq!(bytes.as_slice(), persisted);
 
     // Deserialize with bounded limits.
     let limits = ProofBundleLimits::default();
-    let recovered = ProofBundle::deserialize_bounded(&bytes[..], &limits).expect("bounded deser");
+    let recovered =
+        ProofBundle::deserialize_bounded(&persisted[..], &limits).expect("bounded deser");
 
     assert_eq!(
         bundle, recovered,
@@ -40,4 +43,13 @@ fn engine_solve_serialize_deserialize_verify_roundtrip() {
     recovered
         .verify_strict(1, 2)
         .expect("recovered bundle should verify");
+
+    engine.set_required_proofs(7).expect("valid target");
+    let resumed = engine.resume(recovered).expect("resume persisted proofs");
+    resumed.verify_strict(1, 7).expect("verify resumed bundle");
+    assert!(resumed.proofs().starts_with(bundle.proofs()));
+    assert_eq!(
+        resumed,
+        engine.solve_bundle(master_challenge).expect("fresh solve")
+    );
 }

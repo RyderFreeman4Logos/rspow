@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    format:
+      run: just cargo fmt -- --check
+pre-push:
+  commands:
+    admission:
+      use_stdin: true
+      run: bash scripts/admission.sh pre-push

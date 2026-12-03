@@ -1,43 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Minimal CI script: fmt check, clippy (deny warnings), tests.
-# - Pass `--offline` to avoid network; ensure dependencies are pre-fetched.
-
-OFFLINE=0
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -o|--offline) OFFLINE=1; shift ;;
-    -h|--help)
-      cat <<'USAGE'
-Usage: scripts/ci.sh [--offline]
-
-Steps:
-  1) cargo fmt -- --check
-  2) clippy (deny warnings)
-  3) cargo test
-
-Options:
-  --offline   set CARGO_NET_OFFLINE=1
-USAGE
-      exit 0
-      ;;
-    *) echo "[error] unknown option: $1" >&2; exit 2 ;;
-  esac
+while (($#)); do
+    case "$1" in
+        -o|--offline) export CARGO_NET_OFFLINE=1 ;;
+        -h|--help) echo 'Usage: scripts/ci.sh [--offline] (format, clippy, native tests and wasm32 checks)'; exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+    esac
+    shift
 done
 
-if [[ $OFFLINE -eq 1 ]]; then
-  export CARGO_NET_OFFLINE=1
+bash scripts/test-admission.sh
+cargo fmt -- --check
+bash scripts/test-check-home.sh
+cargo clippy --locked --all-features -- -D warnings
+cargo test --locked --no-default-features
+cargo test --locked --no-default-features --features equix
+cargo test --locked --no-default-features --features equix,near-stateless
+cargo test --locked --all-features
+wasm=(--locked --target wasm32-unknown-unknown --no-default-features)
+cargo check "${wasm[@]}"
+cargo check "${wasm[@]}" --features equix
+# The browser target does not support the near-stateless server cache.
+if result=$(cargo check "${wasm[@]}" --features near-stateless 2>&1); then
+    echo 'wasm32 near-stateless now compiles; update the documented support matrix' >&2
+    exit 1
 fi
-
-echo "[1/3] cargo fmt --check"
-cargo fmt -- --check || { echo "[warn] rustfmt check failed" >&2; exit 1; }
-
-echo "[2/3] clippy (deny warnings)"
-cargo clippy --all-features -- -D warnings || { exit 1; }
-
-echo "[3/3] cargo test"
-cargo test --all-features || { exit 1; }
-
-echo "[OK] CI checks passed"
-
+if ! grep -Fq 'to use `uuid` on `wasm32-unknown-unknown`' <<<"$result"; then
+    printf '%s\n' "$result" >&2
+    exit 1
+fi
