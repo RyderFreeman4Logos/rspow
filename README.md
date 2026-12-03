@@ -20,10 +20,10 @@
 
 | Target | Status | Notes |
 |--------|--------|-------|
-| `x86_64-unknown-linux-gnu` | Supported | Primary CI target. `./scripts/ci.sh` runs fmt, clippy, and `cargo test --all-features`. |
-| `wasm32-unknown-unknown` | Best-effort build support | CI runs build-only `cargo check` coverage for selected feature sets. Useful for browser clients; see `bench-wasm/` for a timing harness that also builds under `wasm32-wasip1`. |
+| `x86_64-unknown-linux-gnu` | Supported | The local gate runs formatting, Clippy and all three feature combinations. |
+| `wasm32-unknown-unknown` | Best-effort build support | The local gate runs build-only `cargo check` coverage for selected feature sets. Useful for browser clients; see `bench-wasm/` for a timing harness that also builds under `wasm32-wasip1`. |
 
-Other native `std` targets are likely to behave similarly, but that is an inference from the current code and dependencies rather than a CI-guaranteed target today.
+Other native `std` targets are likely to behave similarly, but that is an inference from the current code and dependencies and the release gate currently covers Linux.
 
 ## Feature x target compatibility
 
@@ -31,7 +31,7 @@ Other native `std` targets are likely to behave similarly, but that is an infere
 |-------------|-----------------------------|---------------------------|-------|
 | `--no-default-features` | ✅ | ✅ | Baseline crate build passes on wasm32. |
 | `equix` | ✅ | ✅ | `cargo check --target wasm32-unknown-unknown --no-default-features --features equix` passes today. Best suited to verification or light workloads in wasm because solving is expected to be slower than native and is not benchmarked here. |
-| `near-stateless` | ✅ | ❌ | Native CI covers it via `--all-features`. On wasm32 it currently fails through `moka → uuid`; current verified snapshot (first compiler error): `error: to use 'uuid' on 'wasm32-unknown-unknown', specify a source of randomness using one of the 'js', 'rng-getrandom', or 'rng-rand' features` (`uuid/src/rng.rs`). |
+| `near-stateless` | ✅ | ❌ | The native gate covers it via `--all-features`. On wasm32 it currently fails through `moka → uuid`; current verified snapshot (first compiler error): `error: to use 'uuid' on 'wasm32-unknown-unknown', specify a source of randomness using one of the 'js', 'rng-getrandom', or 'rng-rand' features` (`uuid/src/rng.rs`). |
 
 Add the crate with the features you need:
 
@@ -107,13 +107,12 @@ BITS=7 THREADS=3 REQUIRED=30 SAMPLES=5 WARMUP=1 cargo run --release -p rspow-ben
 
 ## Testing & linting
 
-```bash
-cargo fmt --all
-cargo clippy --workspace --all-features -- -D warnings
-cargo test --all-features
-```
-
-Running tests without features will compile only the core types; enable the features you use to exercise their code paths.
+Install the pinned Rust toolchain, the `wasm32-unknown-unknown` target, Just and
+Lefthook. Run `lefthook install` once in a checkout and `just check` for the
+native tests, Clippy, formatting and browser feature matrix. For a release
+candidate, commit the changes and run `just gate`. An independent reviewer
+checks `origin/main...HEAD` and saves a passing report with the header and path
+from `just review-input`. The pre-push hook checks both receipts.
 
 ## License
 
